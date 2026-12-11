@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>SignSpeak: model match test</title>
+  <link rel="stylesheet" href="css/style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js"></script>
+  <style>
+    .pass { color: #15803d; font-weight: 700; }
+    .fail { color: #dc2626; font-weight: 700; }
+  </style>
+</head>
+<body>
+  <section class="section">
+    <h2>Model match test</h2>
+    <p class="muted">Checks that the browser gives the same answers as Taieba's Python code for the samples in <code>models/mlp/test_samples.json</code>.</p>
+    <p id="summary">Running…</p>
+    <table class="results">
+      <thead>
+        <tr><th>#</th><th>True label</th><th>Python</th><th>Browser</th><th>Normalization diff</th><th>Result</th></tr>
+      </thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </section>
+  <script type="module" src="js/test.js"></script>
+</body>
+</html>
