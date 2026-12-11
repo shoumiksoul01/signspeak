@@ -4,7 +4,7 @@ SignSpeak reads American Sign Language (ASL) alphabet letters from a webcam and 
 
 ## Run locally
 
-Serve the folder over HTTP (the camera needs `localhost` or HTTPS) e.g. VS Code Live Server at `http://127.0.0.1:5500`, or:
+Serve the folder over HTTP (the camera needs `localhost` or HTTPS),e.g. VS Code Live Server at `http://127.0.0.1:5500`, or:
 
 ```bash
 python3 -m http.server 5500
