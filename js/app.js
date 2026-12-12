@@ -42,7 +42,7 @@ const LOOSE = new URLSearchParams(location.search).has("loose");
 
 let landmarker = null;
 let classifier = null;
-let mobilenet = null; // loaded only when selected
+let mobilenet = null; // loaded at start-up (default model)
 let activeModel = "mobilenet"; // default; falls back to "mlp" if it fails to load
 let drawer = null;
 let stream = null;
