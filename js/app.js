@@ -716,6 +716,82 @@ function buildAlphabet() {
 }
 
 /* ------------------------------------------------------------------
+   Sign-language menu (header). The options come from the markup; ASL is
+   the only language the models recognize, so it is the only option.
+------------------------------------------------------------------ */
+function setupLanguageMenu() {
+  const btn = $("langBtn");
+  const pop = $("langPop");
+  const list = $("langList");
+  const label = $("langText");
+  const options = () => [...list.querySelectorAll('[role="option"]')];
+  let active = 0;
+
+  const setActive = (i) => {
+    const opts = options();
+    active = (i + opts.length) % opts.length;
+    opts.forEach((o, j) => o.classList.toggle("active", j === active));
+    list.setAttribute("aria-activedescendant", opts[active].id);
+  };
+  const open = () => {
+    pop.hidden = false;
+    btn.setAttribute("aria-expanded", "true");
+    setActive(Math.max(0, options().findIndex((o) => o.getAttribute("aria-selected") === "true")));
+    list.focus();
+  };
+  const close = (returnFocus = true) => {
+    if (pop.hidden) return;
+    pop.hidden = true;
+    btn.setAttribute("aria-expanded", "false");
+    if (returnFocus) btn.focus();
+  };
+  const choose = (opt) => {
+    options().forEach((o) => o.setAttribute("aria-selected", String(o === opt)));
+    const { short, long } = opt.dataset;
+    label.innerHTML = "";
+    label.append(short, " ");
+    const longEl = document.createElement("span");
+    longEl.className = "lang-long";
+    longEl.textContent = `· ${long}`;
+    label.append(longEl);
+    btn.setAttribute("aria-label", `Sign language: ${short}, ${opt.querySelector(".lang-option-text span").textContent}`);
+    announce(`${short} selected.`);
+    close();
+  };
+
+  btn.addEventListener("click", () => (pop.hidden ? open() : close()));
+  btn.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      open();
+    }
+  });
+  list.addEventListener("click", (e) => {
+    const opt = e.target.closest('[role="option"]');
+    if (opt) choose(opt);
+  });
+  list.addEventListener("mousemove", (e) => {
+    const i = options().indexOf(e.target.closest('[role="option"]'));
+    if (i >= 0 && i !== active) setActive(i);
+  });
+  list.addEventListener("keydown", (e) => {
+    const n = options().length;
+    if (e.key === "ArrowDown") setActive(active + 1);
+    else if (e.key === "ArrowUp") setActive(active - 1);
+    else if (e.key === "Home") setActive(0);
+    else if (e.key === "End") setActive(n - 1);
+    else if (e.key === "Enter" || e.key === " ") choose(options()[active]);
+    else if (e.key === "Escape") close();
+    else if (e.key === "Tab") return close(false);
+    else return;
+    e.preventDefault();
+  });
+  document.addEventListener("pointerdown", (e) => {
+    if (!pop.hidden && !e.target.closest("#langMenu")) close(false);
+  });
+}
+
+/* ------------------------------------------------------------------
    Events
 ------------------------------------------------------------------ */
 // Mouse clicks drop focus so the Space shortcut doesn't press the button again.
@@ -755,6 +831,7 @@ onButton(els.theme, () => {
   try { localStorage.setItem("signspeak-theme", next); } catch {}
 });
 els.guideBtn.addEventListener("click", () => els.guide.showModal());
+setupLanguageMenu();
 els.guideClose.addEventListener("click", () => els.guide.close());
 els.guide.addEventListener("click", (e) => {
   if (e.target === els.guide) els.guide.close(); // click on the backdrop
@@ -795,6 +872,7 @@ document.addEventListener("keydown", (e) => {
   if (e.ctrlKey || e.metaKey || e.altKey || els.guide.open) return;
   const tag = e.target.tagName;
   if (["TEXTAREA", "SELECT", "INPUT", "BUTTON", "A"].includes(tag) || e.target.isContentEditable) return;
+  if (e.target.closest?.("#langMenu")) return; // the language menu handles its own keys
   if (e.code === "Space") {
     e.preventDefault();
     sentence.space();

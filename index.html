@@ -44,6 +44,7 @@
       <symbol id="i-close" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
       <symbol id="i-hand" viewBox="0 0 24 24"><path d="M18 11V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2"/><path d="M14 10V4a2 2 0 0 0-2-2a2 2 0 0 0-2 2v2"/><path d="M10 10.5V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></symbol>
       <symbol id="i-landmarks" viewBox="0 0 24 24"><circle cx="12" cy="4.5" r="2.5"/><path d="m10.2 6.3-3.9 3.9"/><circle cx="4.5" cy="12" r="2.5"/><path d="M7 12h10"/><circle cx="19.5" cy="12" r="2.5"/><path d="m13.8 17.7 3.9-3.9"/><circle cx="12" cy="19.5" r="2.5"/></symbol>
+      <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
       <symbol id="i-dots" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></symbol>
       <symbol id="i-cpu" viewBox="0 0 24 24"><path d="M12 20v2"/><path d="M12 2v2"/><path d="M17 20v2"/><path d="M17 2v2"/><path d="M2 12h2"/><path d="M2 17h2"/><path d="M2 7h2"/><path d="M20 12h2"/><path d="M20 17h2"/><path d="M20 7h2"/><path d="M7 20v2"/><path d="M7 2v2"/><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="8" y="8" width="8" height="8" rx="1"/></symbol>
       <symbol id="i-workflow" viewBox="0 0 24 24"><rect width="8" height="8" x="3" y="3" rx="2"/><path d="M7 11v4a2 2 0 0 0 2 2h4"/><rect width="8" height="8" x="13" y="13" rx="2"/></symbol>
@@ -73,11 +74,23 @@
       </div>
 
       <div class="topbar-actions">
-        <span class="lang-chip" title="SignSpeak recognizes the American Sign Language (ASL) fingerspelling alphabet only.">
-          <svg class="icon" aria-hidden="true"><use href="#i-hand"/></svg>
-          <span class="lang-text">ASL <span class="lang-long">· American</span></span>
-          <span class="visually-hidden">: American Sign Language fingerspelling is the only supported sign language.</span>
-        </span>
+        <div class="lang-menu" id="langMenu">
+          <button id="langBtn" class="lang-chip" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="langList" aria-label="Sign language: ASL, American Sign Language">
+            <svg class="icon" aria-hidden="true"><use href="#i-hand"/></svg>
+            <span class="lang-text" id="langText">ASL <span class="lang-long">· American</span></span>
+            <svg class="icon lang-caret" aria-hidden="true"><use href="#i-chevron"/></svg>
+          </button>
+          <div class="lang-pop" id="langPop" hidden>
+            <p class="lang-pop-title" id="langListLabel">Sign language</p>
+            <ul class="lang-list" id="langList" role="listbox" aria-labelledby="langListLabel" tabindex="-1">
+              <li class="lang-option" role="option" id="lang-asl" data-lang="asl" data-short="ASL" data-long="American" aria-selected="true">
+                <span class="lang-option-text"><strong>ASL</strong><span>American Sign Language · fingerspelling A–Z</span></span>
+                <svg class="icon lang-tick" aria-hidden="true"><use href="#i-check"/></svg>
+              </li>
+            </ul>
+            <p class="lang-pop-note">ASL is the only sign language SignSpeak recognizes right now.</p>
+          </div>
+        </div>
         <button id="guideBtn" class="hdr-btn hdr-guide" type="button" aria-label="Quick guide">
           <svg class="icon" aria-hidden="true"><use href="#i-book"/></svg><span class="label-collapse">Quick Guide</span>
         </button>
@@ -285,7 +298,6 @@
           <h2><span class="h-icon"><svg class="icon" aria-hidden="true"><use href="#i-info"/></svg></span>About</h2>
         </div>
         <div class="card about-card">
-          <p>Built for the Deep Learning Lab course at Chittagong University of Engineering and Technology (CUET) by Taieba and Shoumik.</p>
           <p class="fineprint">Dataset: ASL Alphabet (Kaggle). Hand tracking: Google MediaPipe. Inference: TensorFlow.js. Limitation: J and Z involve motion, so a single-frame model can't recognize them reliably.</p>
         </div>
       </section>
