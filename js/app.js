@@ -519,7 +519,7 @@ function setRing(progress) {
   put("ring", progress, (p) => {
     els.ringArc.style.strokeDashoffset = String(RING_LEN * (1 - p));
     els.ringArc.style.opacity = p > 0 ? "1" : "0"; // a round cap would leave a dot at 0
-    els.holdLabel.textContent = p >= 1 ? "✓" : p > 0 ? `${Math.round(p * 100)}%` : "hold";
+    els.holdLabel.textContent = p >= 1 ? "Done" : p > 0 ? `${Math.round(p * 100)}%` : "hold";
   });
 }
 
