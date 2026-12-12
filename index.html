@@ -1,112 +1,332 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SignSpeak: ASL Alphabet to Text in Your Browser</title>
-  <meta name="description" content="Real-time American Sign Language alphabet recognition that runs entirely in your browser." />
+  <title>SignSpeak: ASL Alphabet to Text and Speech in Your Browser</title>
+  <meta name="description" content="Real-time American Sign Language alphabet recognition that runs entirely in your browser. Your video is never uploaded." />
+  <meta name="theme-color" content="#F8FAFC" />
+  <script>
+    // Apply the saved theme before first paint (light is the default).
+    try { if (localStorage.getItem("signspeak-theme") === "dark") document.documentElement.dataset.theme = "dark"; } catch (e) {}
+  </script>
+  <link rel="icon" type="image/png" href="assets/signspeak-logo.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Ubuntu:wght@400;500;700&family=Ubuntu+Mono:wght@400;700&display=swap" />
   <link rel="stylesheet" href="css/style.css" />
   <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js"></script>
 </head>
 <body>
-  <header class="topbar">
-    <a class="brand" href="#">SignSpeak</a>
-    <nav>
-      <a href="#translate">Translator</a>
-      <a href="#how">How it works</a>
-      <a href="#results">Results</a>
-      <a href="#about">About</a>
-    </nav>
-  </header>
+  <a class="skip-link" href="#workspace">Skip to the translator</a>
 
-  <section class="hero">
-    <h1>Sign the alphabet. See it as text. Hear it spoken.</h1>
-    <p class="lead">SignSpeak recognizes American Sign Language letters from your webcam in real time, entirely inside your browser.</p>
-    <a class="btn primary big" href="#translate">Try it now</a>
-    <p class="privacy">Your video never leaves your device. No server, no upload, no account.</p>
-  </section>
+  <!-- Icon set (inline, no icon library) -->
+  <svg width="0" height="0" class="sprite" aria-hidden="true" focusable="false">
+    <defs>
+      <symbol id="i-camera" viewBox="0 0 24 24"><rect x="2.5" y="6" width="13" height="12" rx="2.5"/><path d="M15.5 10.2l4.6-2.6a.6.6 0 0 1 .9.5v7.8a.6.6 0 0 1-.9.5l-4.6-2.6"/></symbol>
+      <symbol id="i-camera-off" viewBox="0 0 24 24"><path d="M10 6h3a2.5 2.5 0 0 1 2.5 2.5v1.7l4.6-2.6a.6.6 0 0 1 .9.5v7.8a.6.6 0 0 1-.9.5l-2.6-1.5"/><path d="M15.5 15.5A2.5 2.5 0 0 1 13 18H5a2.5 2.5 0 0 1-2.5-2.5v-7A2.5 2.5 0 0 1 5 6"/><path d="M3 3l18 18"/></symbol>
+      <symbol id="i-switch" viewBox="0 0 24 24"><path d="M4 9.5A8 8 0 0 1 18.4 6.6L20 8"/><path d="M20 4v4h-4"/><path d="M20 14.5A8 8 0 0 1 5.6 17.4L4 16"/><path d="M4 20v-4h4"/></symbol>
+      <symbol id="i-mirror" viewBox="0 0 24 24"><path d="M12 3v18" stroke-dasharray="2 2.5"/><path d="M9 7L3.5 12 9 17z"/><path d="M15 7l5.5 5-5.5 5z"/></symbol>
+      <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 19V5.5A2.5 2.5 0 0 1 6.5 3H20v14.5H6.5A2.5 2.5 0 0 0 4 20a1 1 0 0 0 1 1h15"/></symbol>
+      <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6L6 6M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4L6 18M18 6l1.4-1.4"/></symbol>
+      <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.6A8.2 8.2 0 1 1 9.4 4a6.6 6.6 0 0 0 10.6 10.6z"/></symbol>
+      <symbol id="i-space" viewBox="0 0 24 24"><path d="M3.5 10v3.5a1.5 1.5 0 0 0 1.5 1.5h14a1.5 1.5 0 0 0 1.5-1.5V10"/></symbol>
+      <symbol id="i-backspace" viewBox="0 0 24 24"><path d="M20 5H9.2a1.5 1.5 0 0 0-1.1.5L3 12l5.1 6.5a1.5 1.5 0 0 0 1.1.5H20a1.5 1.5 0 0 0 1.5-1.5v-11A1.5 1.5 0 0 0 20 5z"/><path d="M16.5 9.5l-5 5M11.5 9.5l5 5"/></symbol>
+      <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l.9 12.1a1.5 1.5 0 0 0 1.5 1.4h6.2a1.5 1.5 0 0 0 1.5-1.4L17.5 7"/></symbol>
+      <symbol id="i-volume" viewBox="0 0 24 24"><path d="M4 9.5v5h3.4l4.6 4V5.5l-4.6 4z"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18.2 6.3a8 8 0 0 1 0 11.4"/></symbol>
+      <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6.5" y="6.5" width="11" height="11" rx="2"/></symbol>
+      <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="12" height="12" rx="2.5"/><path d="M15.5 8.5V6A2.5 2.5 0 0 0 13 3.5H6A2.5 2.5 0 0 0 3.5 6v7A2.5 2.5 0 0 0 6 15.5h2.5"/></symbol>
+      <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M4.5 19.5h15"/></symbol>
+      <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+      <symbol id="i-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.4v.1"/></symbol>
+      <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8.5 10.5V7.5a3.5 3.5 0 0 1 7 0v3"/></symbol>
+      <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+      <symbol id="i-hand" viewBox="0 0 24 24"><path d="M8 12.5V5.8a1.5 1.5 0 0 1 3 0V11M11 5a1.5 1.5 0 0 1 3 0v6M14 6.3a1.5 1.5 0 0 1 3 0V14a7 7 0 0 1-7 7h-.4a6 6 0 0 1-4.8-2.4l-2.3-3.1a1.5 1.5 0 0 1 2.3-1.9L8 15.2"/></symbol>
+      <symbol id="i-landmarks" viewBox="0 0 24 24"><circle cx="6" cy="18" r="2"/><circle cx="11" cy="6" r="2"/><circle cx="18" cy="13" r="2"/><path d="M6.9 16.2l3.2-8.4M12.4 7.5l4.2 4"/></symbol>
+      <symbol id="i-dots" viewBox="0 0 24 24"><circle cx="6" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="18" cy="12" r="1.2"/></symbol>
+    </defs>
+  </svg>
 
-  <section id="translate" class="translator">
-    <div class="camera-col">
-      <div class="viewport">
-        <div class="stage" id="stage">
-          <video id="video" playsinline muted autoplay></video>
-          <canvas id="overlay"></canvas>
+  <div class="shell">
+    <!-- Header -->
+    <header class="topbar">
+      <a class="brand" href="#top" aria-label="SignSpeak, AI sign translator">
+        <span class="brand-mark"><img src="assets/signspeak-logo.png" alt="" width="512" height="512" /></span>
+        <span class="brand-text" aria-hidden="true">
+          <span class="brand-word">Sign<span>Speak</span></span>
+          <span class="brand-sub">AI Sign Translator</span>
+        </span>
+      </a>
+
+      <div class="readiness" id="readiness" data-state="loading" role="status">
+        <span class="readiness-dot" aria-hidden="true"></span>
+        <span class="readiness-copy">
+          <span class="readiness-label">System status</span>
+          <span id="readinessText">Loading models…</span>
+        </span>
+      </div>
+
+      <div class="topbar-actions">
+        <span class="lang-chip" title="SignSpeak recognizes the American Sign Language (ASL) fingerspelling alphabet only.">
+          <svg class="icon" aria-hidden="true"><use href="#i-hand"/></svg>
+          <span class="lang-text">ASL <span class="lang-long">· American</span></span>
+          <span class="visually-hidden">: American Sign Language fingerspelling is the only supported sign language.</span>
+        </span>
+        <button id="guideBtn" class="hdr-btn hdr-guide" type="button" aria-label="Quick guide">
+          <svg class="icon" aria-hidden="true"><use href="#i-book"/></svg><span class="label-collapse">Quick Guide</span>
+        </button>
+        <button id="themeBtn" class="hdr-btn hdr-icon" type="button" aria-pressed="false" aria-label="Dark theme" title="Dark theme">
+          <svg class="icon theme-moon" aria-hidden="true"><use href="#i-moon"/></svg>
+          <svg class="icon theme-sun" aria-hidden="true"><use href="#i-sun"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <main id="top">
+      <h1 class="visually-hidden">SignSpeak: ASL fingerspelling to text and speech, in your browser</h1>
+
+      <section id="workspace" class="workspace" aria-label="Translator" tabindex="-1">
+        <!-- Camera card -->
+        <article class="card camera-card">
+          <div class="camera-frame" id="cameraFrame">
+            <div class="viewport" id="viewport" data-state="loading">
+              <div class="stage mirrored" id="stage">
+                <video id="video" playsinline muted autoplay></video>
+                <canvas id="overlay"></canvas>
+              </div>
+
+              <div class="hud" aria-hidden="true">
+                <span class="chip"><span class="live-dot"></span>Live camera</span>
+                <span class="chip chip-conf" id="confChip" hidden>
+                  <svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>Confidence <span id="confChipVal" class="mono">—</span>
+                </span>
+              </div>
+              <div class="hand-hint chip" id="handHint" hidden>
+                <svg class="icon" aria-hidden="true"><use href="#i-hand"/></svg>Show one hand, palm toward the camera
+              </div>
+
+              <div class="cam-state" id="camState">
+                <div class="cam-state-inner">
+                  <span class="cam-state-icon" id="camIcon" aria-hidden="true"><svg class="icon"><use href="#i-camera"/></svg></span>
+                  <h2 id="camTitle">Getting SignSpeak ready</h2>
+                  <p id="camText">Loading the hand tracker and sign models. This takes a few seconds the first time.</p>
+                  <ol class="load-steps" id="loadSteps" aria-label="Loading progress">
+                    <li data-step="tracker">Hand tracker</li>
+                    <li data-step="mlp">Landmark model</li>
+                    <li data-step="mobilenet">Image model</li>
+                  </ol>
+                  <button id="camAction" class="btn primary lg" type="button" hidden>
+                    <svg class="icon" aria-hidden="true"><use href="#i-camera"/></svg><span>Start camera</span>
+                  </button>
+                </div>
+              </div>
+
+              <div class="cam-controls" role="group" aria-label="Camera controls">
+                <button id="startBtn" class="ctrl ctrl-stop" type="button" disabled>
+                  <svg class="icon" aria-hidden="true"><use href="#i-camera-off"/></svg><span>Stop camera</span>
+                </button>
+                <button id="switchCamBtn" class="ctrl ctrl-icon" type="button" aria-label="Switch camera" title="Switch camera" hidden>
+                  <svg class="icon" aria-hidden="true"><use href="#i-switch"/></svg>
+                </button>
+                <button id="mirrorBtn" class="ctrl ctrl-icon" type="button" aria-pressed="true" aria-label="Mirror video" title="Mirror video">
+                  <svg class="icon" aria-hidden="true"><use href="#i-mirror"/></svg>
+                </button>
+                <button id="landmarksBtn" class="ctrl" type="button" role="switch" aria-checked="true">
+                  <span class="switch-dot" aria-hidden="true"></span>Landmarks
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="camera-foot">
+            <p class="foot-info">
+              <svg class="icon" id="footIcon" aria-hidden="true"><use href="#i-lock"/></svg>
+              <span id="footText">Video is processed on this device and never uploaded.</span>
+            </p>
+            <div class="foot-meta">
+              <span id="demoBadge" class="badge-warn" hidden>Demo model: random predictions</span>
+              <label class="select-field compact">
+                <span class="field-label">Model</span>
+                <select id="modelSelect">
+                  <option value="mobilenet" selected>MobileNetV2 · image</option>
+                  <option value="mlp">Landmark MLP · light</option>
+                </select>
+              </label>
+              <span class="mono-pill" id="fps" title="Frames processed per second">-- FPS</span>
+            </div>
+          </div>
+          <p id="status" class="visually-hidden" role="status"></p>
+        </article>
+
+        <!-- Translation card -->
+        <article class="card translate-card">
+          <section class="sign-card" id="recog" data-state="idle" aria-labelledby="recogTitle">
+            <div class="sign-head">
+              <h2 id="recogTitle" class="eyebrow">Current detected sign</h2>
+              <span class="state-pill" id="statePill">
+                <svg class="icon" aria-hidden="true"><use id="stateIcon" href="#i-dots"/></svg><span id="stateText">Camera off</span>
+              </span>
+            </div>
+            <div class="sign-body">
+              <span id="letter" class="glyph" aria-hidden="true">–</span>
+              <div class="sign-meta">
+                <p id="signKind" class="sign-kind">ASL alphabet</p>
+                <p id="predLabel" class="recog-hint">Start the camera to begin.</p>
+              </div>
+              <div class="hold" aria-hidden="true">
+                <svg class="ring" viewBox="0 0 64 64">
+                  <defs>
+                    <linearGradient id="ringGrad" x1="0" y1="0" x2="1" y2="1">
+                      <stop offset="0" class="ring-stop-a" />
+                      <stop offset="1" class="ring-stop-b" />
+                    </linearGradient>
+                  </defs>
+                  <circle class="ring-track" cx="32" cy="32" r="26" />
+                  <circle class="ring-arc" id="ringArc" cx="32" cy="32" r="26" />
+                </svg>
+                <span class="hold-label mono" id="holdLabel">hold</span>
+              </div>
+            </div>
+            <div class="conf">
+              <div class="conf-track" id="confTrack">
+                <div class="conf-fill" id="confFill"></div>
+                <span class="conf-threshold" id="confThreshold" title="Letters are added above this confidence"></span>
+              </div>
+              <span class="conf-val"><span class="visually-hidden">Confidence </span><span id="confText" class="mono">—</span></span>
+            </div>
+          </section>
+
+          <section class="translation" aria-labelledby="sentenceLabel">
+            <div class="tr-head">
+              <label id="sentenceLabel" for="sentence" class="tr-title">Translated sentence</label>
+              <div class="edit-bar" role="group" aria-label="Edit translation">
+                <button id="backBtn" class="chip-btn tint-indigo" type="button" aria-label="Delete last character"><svg class="icon" aria-hidden="true"><use href="#i-backspace"/></svg>Delete</button>
+                <button id="spaceBtn" class="chip-btn tint-emerald" type="button" aria-label="Insert space"><svg class="icon" aria-hidden="true"><use href="#i-space"/></svg>Space</button>
+                <button id="clearBtn" class="chip-btn tint-red" type="button" aria-label="Clear translation"><svg class="icon" aria-hidden="true"><use href="#i-trash"/></svg>Clear</button>
+              </div>
+            </div>
+            <div class="sentence-box">
+              <textarea id="sentence" rows="3" spellcheck="false" autocomplete="off" placeholder="Hold a letter steady and it appears here. You can also type to correct it."></textarea>
+              <div class="sentence-foot">
+                <span id="counts" class="counts mono">0 words · 0 chars</span>
+                <span class="speech-pill" id="speechStatus" data-state="empty">Nothing to speak yet</span>
+              </div>
+            </div>
+          </section>
+
+          <section class="output" aria-label="Speech and export">
+            <div class="action-row">
+              <button id="speakBtn" class="btn speak" type="button">
+                <svg class="icon" aria-hidden="true"><use href="#i-volume"/></svg>
+                <span id="speakLabel">Speak Aloud</span>
+                <span class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+              </button>
+              <button id="stopBtn" class="btn tint-indigo" type="button" hidden>
+                <svg class="icon" aria-hidden="true"><use href="#i-stop"/></svg>Stop
+              </button>
+              <button id="copyBtn" class="btn tint-indigo" type="button"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg>Copy Text</button>
+              <button id="downloadBtn" class="icon-btn tint-emerald" type="button" aria-label="Download transcript as a text file" title="Download transcript (.txt)"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg></button>
+            </div>
+            <div class="voice-row">
+              <label class="select-field compact voice-field">
+                <span class="field-label">Voice</span>
+                <select id="voiceSelect"></select>
+              </label>
+              <p class="shortcuts"><kbd>Space</kbd> space <kbd>⌫</kbd> delete <kbd>Enter</kbd> speak</p>
+            </div>
+            <p id="speechNote" class="note" hidden></p>
+          </section>
+        </article>
+      </section>
+
+      <!-- Info -->
+      <section id="how" class="info">
+        <div class="info-head">
+          <h2>How it works</h2>
+          <p>Four steps, all on your device</p>
         </div>
-        <div class="placeholder" id="placeholder">Camera is off</div>
-      </div>
-      <div class="controls">
-        <button id="startBtn" class="btn primary" disabled>Loading…</button>
-        <select id="cameraSelect" title="Choose camera"></select>
-        <select id="modelSelect" title="Choose model">
-          <option value="mobilenet" selected>MobileNetV2 (image, default)</option>
-          <option value="mlp">Landmark MLP (small)</option>
-        </select>
-        <span id="fps" class="muted">-- FPS</span>
-        <span id="demoBadge" class="badge" hidden>DEMO MODEL</span>
-      </div>
-      <p id="status" class="status">Loading models…</p>
-    </div>
+        <ol class="steps">
+          <li class="card step"><span class="step-no">1</span><h3>Camera</h3><p>Your browser reads the webcam. Nothing is uploaded.</p></li>
+          <li class="card step"><span class="step-no">2</span><h3>Hand landmarks</h3><p>MediaPipe finds 21 points on your hand in every frame.</p></li>
+          <li class="card step"><span class="step-no">3</span><h3>Classification</h3><p>A neural network picks one of 29 classes: A to Z, space, delete and nothing.</p></li>
+          <li class="card step"><span class="step-no">4</span><h3>Text and speech</h3><p>Steady predictions become text, and the browser reads it aloud.</p></li>
+        </ol>
+      </section>
 
-    <div class="panel">
-      <div class="prediction">
-        <div class="ring" id="ring"><span id="letter">–</span></div>
-        <div class="pred-info">
-          <div id="predLabel" class="pred-label">Show your hand</div>
-          <div class="confbar"><div id="confFill"></div></div>
-          <div id="confText" class="muted">confidence –</div>
+      <section id="results" class="info">
+        <div class="info-head">
+          <h2>Results</h2>
+          <p>Kaggle ASL Alphabet, same 2,998 held-out test hands for both models</p>
         </div>
-      </div>
+        <div class="card table-card">
+          <div class="table-wrap">
+            <table class="results">
+              <thead>
+                <tr><th scope="col">Model</th><th scope="col">Input</th><th scope="col">Kaggle test accuracy</th><th scope="col">Own-hand accuracy</th><th scope="col">Size</th></tr>
+              </thead>
+              <tbody>
+                <tr><th scope="row">Landmark MLP (ANN)</th><td>63 hand-landmark values</td><td class="num">96.96%</td><td class="dim">Not measured yet</td><td class="num">245 KB</td></tr>
+                <tr><th scope="row">MobileNetV2 (CNN, hand crops)</th><td>128×128 hand crop</td><td class="num">95.00%</td><td class="dim">Not measured yet</td><td class="num">4.7 MB</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="fineprint">The landmark MLP scored higher on the Kaggle test split and is far smaller. Kaggle images have few signers and plain backgrounds, so accuracy on a real webcam is expected to be lower for both. Switch models with the Model menu under the camera.</p>
+        </div>
+      </section>
 
-      <label for="sentence" class="muted">Sentence</label>
-      <textarea id="sentence" rows="3" placeholder="Letters you sign appear here…"></textarea>
+      <section id="about" class="info">
+        <div class="info-head">
+          <h2>About</h2>
+        </div>
+        <div class="card about-card">
+          <p>Built for the Deep Learning Lab course at Chittagong University of Engineering and Technology (CUET) by Taieba and Shoumik.</p>
+          <p class="fineprint">Dataset: ASL Alphabet (Kaggle). Hand tracking: Google MediaPipe. Inference: TensorFlow.js. Limitation: J and Z involve motion, so a single-frame model can't recognize them reliably.</p>
+        </div>
+      </section>
+    </main>
 
-      <div class="buttons">
-        <button id="spaceBtn" class="btn">Space</button>
-        <button id="backBtn" class="btn">Backspace</button>
-        <button id="clearBtn" class="btn">Clear</button>
-        <button id="copyBtn" class="btn">Copy</button>
-      </div>
-      <div class="buttons">
-        <button id="speakBtn" class="btn primary">Speak</button>
-        <select id="voiceSelect" title="Choose voice"></select>
-      </div>
-      <p class="muted small">Hold a letter steady for about half a second to add it. Keyboard: Space, Backspace, Enter to speak.</p>
+    <footer class="footer">
+      <span>SignSpeak · runs 100% in your browser</span>
+      <a href="test.html">Model match test</a>
+    </footer>
+  </div>
+
+  <!-- Quick guide -->
+  <dialog id="guide" class="guide" aria-labelledby="guideTitle">
+    <div class="guide-head">
+      <h2 id="guideTitle">Quick guide</h2>
+      <button class="icon-btn" type="button" id="guideClose" aria-label="Close guide"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
     </div>
-  </section>
+    <div class="guide-body">
+      <ol class="guide-steps">
+        <li><strong>Start the camera</strong> and allow access when your browser asks. The video stays on this device.</li>
+        <li><strong>Show one hand</strong>, palm toward the camera, about an arm's length away.</li>
+        <li><strong>Hold a letter steady</strong> for about half a second. The ring fills, then the letter is added.</li>
+        <li><strong>To repeat a letter</strong>, lower your hand or sign something else first.</li>
+        <li><strong>Edit, speak or download</strong> your text with the buttons beside the camera.</li>
+      </ol>
 
-  <section id="how" class="section">
-    <h2>How it works</h2>
-    <div class="cards">
-      <div class="card"><div class="step">1</div><h3>Camera</h3><p>Your webcam video is read by the browser. Nothing is uploaded.</p></div>
-      <div class="card"><div class="step">2</div><h3>Hand landmarks</h3><p>MediaPipe finds 21 points on your hand in every frame.</p></div>
-      <div class="card"><div class="step">3</div><h3>Deep learning</h3><p>A neural network trained on thousands of ASL images classifies the hand into one of 29 classes.</p></div>
-      <div class="card"><div class="step">4</div><h3>Text and speech</h3><p>Stable predictions become text, and the browser reads it aloud.</p></div>
+      <h3>Supported signs</h3>
+      <p class="guide-note">American Sign Language (ASL) fingerspelling. J and Z need motion, so they are not recognized reliably.</p>
+      <ul class="alphabet" id="alphabet" aria-label="Supported letters"></ul>
+      <dl class="specials">
+        <div><dt>space</dt><dd>Adds a space</dd></div>
+        <div><dt>del</dt><dd>Deletes the last character</dd></div>
+        <div><dt>nothing</dt><dd>No sign; nothing is added</dd></div>
+      </dl>
+
+      <h3>For best results</h3>
+      <ul class="tips">
+        <li>Bright, even light on your hand</li>
+        <li>A plain background behind you</li>
+        <li>Only one hand in view</li>
+        <li>If one model struggles, try the other in the Model menu</li>
+      </ul>
     </div>
-  </section>
+  </dialog>
 
-  <section id="results" class="section">
-    <h2>Results</h2>
-    <p class="muted">Two models were trained on the Kaggle ASL Alphabet dataset. Kaggle test accuracy is measured on the same 2,998 held-out hands for both. Accuracy on our own webcam photos has not been measured yet.</p>
-    <table class="results">
-      <thead>
-        <tr><th>Model</th><th>Input</th><th>Kaggle test accuracy</th><th>Own-hand accuracy</th><th>Size</th></tr>
-      </thead>
-      <tbody>
-        <tr><td>Landmark MLP (ANN)</td><td>63 hand-landmark values</td><td>96.96%</td><td>Not measured yet</td><td>245 KB</td></tr>
-        <tr><td>MobileNetV2 (CNN, hand crops)</td><td>128x128 hand crop</td><td>95.00%</td><td>Not measured yet</td><td>4.7 MB</td></tr>
-      </tbody>
-    </table>
-    <p class="muted small">On the Kaggle test split the landmark MLP scored higher and is far smaller. Both models can be selected with the Model menu above the translator. Kaggle images have few signers and plain backgrounds, so real-webcam accuracy is expected to be lower for both.</p>
-  </section>
-
-  <section id="about" class="section">
-    <h2>About</h2>
-    <p>Built for the Deep Learning Lab course at Chittagong University of Engineering and Technology (CUET) by Taieba and Shoumik.</p>
-    <p class="muted small">Dataset: ASL Alphabet (Kaggle). Hand tracking: Google MediaPipe. Inference: TensorFlow.js. Limitations: J and Z involve motion, so a single-frame model can't recognize them reliably.</p>
-  </section>
-
-  <footer class="footer">SignSpeak · runs 100% in your browser</footer>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <div id="srAnnounce" class="visually-hidden" aria-live="polite" aria-atomic="true"></div>
 
   <script type="module" src="js/app.js"></script>
 </body>
