@@ -39,8 +39,8 @@
         <button id="startBtn" class="btn primary" disabled>Loading…</button>
         <select id="cameraSelect" title="Choose camera"></select>
         <select id="modelSelect" title="Choose model">
-          <option value="mlp">Landmark MLP (default)</option>
-          <option value="mobilenet">MobileNetV2 (image)</option>
+          <option value="mobilenet" selected>MobileNetV2 (image, default)</option>
+          <option value="mlp">Landmark MLP (small)</option>
         </select>
         <span id="fps" class="muted">-- FPS</span>
         <span id="demoBadge" class="badge" hidden>DEMO MODEL</span>
@@ -80,7 +80,7 @@
     <div class="cards">
       <div class="card"><div class="step">1</div><h3>Camera</h3><p>Your webcam video is read by the browser. Nothing is uploaded.</p></div>
       <div class="card"><div class="step">2</div><h3>Hand landmarks</h3><p>MediaPipe finds 21 points on your hand in every frame.</p></div>
-      <div class="card"><div class="step">3</div><h3>Deep learning</h3><p>A neural network trained on thousands of ASL images classifies the hand shape into one of 29 classes.</p></div>
+      <div class="card"><div class="step">3</div><h3>Deep learning</h3><p>A neural network trained on thousands of ASL images classifies the hand into one of 29 classes.</p></div>
       <div class="card"><div class="step">4</div><h3>Text and speech</h3><p>Stable predictions become text, and the browser reads it aloud.</p></div>
     </div>
   </section>
@@ -97,7 +97,7 @@
         <tr><td>MobileNetV2 (CNN)</td><td>Hand image</td><td>TBD</td><td>TBD</td><td>TBD</td></tr>
       </tbody>
     </table>
-    <p class="muted small">The live translator uses the landmark MLP because it is smaller, faster and more robust to different backgrounds and lighting.</p>
+    <p class="muted small">The live translator uses MobileNetV2 by default because it was the more accurate model in our tests. The landmark MLP is far smaller (under 1 MB) and can be selected with the Model menu above the translator.</p>
   </section>
 
   <section id="about" class="section">

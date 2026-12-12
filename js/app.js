@@ -43,7 +43,7 @@ const LOOSE = new URLSearchParams(location.search).has("loose");
 let landmarker = null;
 let classifier = null;
 let mobilenet = null; // loaded only when selected
-let activeModel = "mlp";
+let activeModel = "mobilenet"; // default; falls back to "mlp" if it fails to load
 let drawer = null;
 let stream = null;
 let running = false;
@@ -93,12 +93,23 @@ async function init() {
     setStatus("Loading sign classifier…");
     classifier = await loadClassifier();
     els.demo.hidden = !classifier.isDemo;
+
+    // MobileNetV2 is the default model. If it fails to load, fall back to the landmark MLP.
+    setStatus("Loading MobileNetV2…");
+    try {
+      mobilenet = await loadMobileNet();
+      activeModel = "mobilenet";
+    } catch (err) {
+      console.warn("MobileNetV2 failed to load; using the landmark MLP.", err);
+      activeModel = "mlp";
+    }
+    els.modelSel.value = activeModel;
     drawer = new DrawingUtils(ctx);
 
     els.start.disabled = false;
     els.start.textContent = "Start camera";
     setStatus(
-      `Ready: ${classifier.labels.length} classes, ${tf.getBackend()} backend` +
+      `Ready: ${activeModel === "mobilenet" ? "MobileNetV2" : "landmark MLP"}, ${classifier.labels.length} classes, ${tf.getBackend()} backend` +
         (classifier.isDemo ? " (demo model: predictions are random)" : "") +
         ". Press Start camera."
     );
