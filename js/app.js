@@ -4,7 +4,8 @@ import {
   DrawingUtils,
 } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs";
 import { normalize } from "./normalize.js";
-import { loadClassifier } from "./model.js";
+import { loadClassifier, loadMobileNet } from "./model.js";
+import { computeCropBox } from "./crop.js";
 import { SentenceBuilder } from "./sentence.js";
 import { Speaker } from "./speech.js";
 
@@ -32,6 +33,7 @@ const els = {
   confText: $("confText"),
   sentence: $("sentence"),
   voice: $("voiceSelect"),
+  modelSel: $("modelSelect"),
 };
 
 // Open the page as index.html?loose to accept low-confidence predictions
@@ -40,6 +42,8 @@ const LOOSE = new URLSearchParams(location.search).has("loose");
 
 let landmarker = null;
 let classifier = null;
+let mobilenet = null; // loaded only when selected
+let activeModel = "mlp";
 let drawer = null;
 let stream = null;
 let running = false;
@@ -186,13 +190,20 @@ function loop() {
       drawer.drawConnectors(lm, HandLandmarker.HAND_CONNECTIONS, { color: "#6366f1", lineWidth: 4 });
       drawer.drawLandmarks(lm, { color: "#f59e0b", lineWidth: 1, radius: 4 });
 
-      const hand = (result.handedness || result.handednesses)?.[0]?.[0]?.categoryName;
-      const features = normalize(lm, hand === "Left", video.videoWidth, video.videoHeight);
-      history.push(classifier.predict(features));
+      const useMobile = activeModel === "mobilenet" && mobilenet;
+      let probs;
+      if (useMobile) {
+        const box = computeCropBox(lm, video.videoWidth, video.videoHeight);
+        probs = mobilenet.predictFrame(video, box);
+      } else {
+        const hand = (result.handedness || result.handednesses)?.[0]?.[0]?.categoryName;
+        probs = classifier.predict(normalize(lm, hand === "Left", video.videoWidth, video.videoHeight));
+      }
+      history.push(probs);
       if (history.length > SMOOTH_WINDOW) history.shift();
 
       const { index, conf } = smoothedArgmax();
-      const label = classifier.labels[index];
+      const label = (useMobile ? mobilenet : classifier).labels[index];
       const progress = sentence.update(label, conf);
       showPrediction(label, conf, progress);
     } else {
@@ -256,6 +267,28 @@ onButton("copyBtn", async () => {
 });
 els.camSel.addEventListener("change", () => {
   if (running) startCamera(els.camSel.value);
+});
+els.modelSel.addEventListener("change", async () => {
+  const want = els.modelSel.value;
+  if (want === "mobilenet" && !mobilenet) {
+    setStatus("Loading MobileNetV2 (about 4.6 MB)…");
+    els.modelSel.disabled = true;
+    try {
+      mobilenet = await loadMobileNet();
+    } catch (err) {
+      console.error(err);
+      setStatus(`Could not load MobileNetV2: ${err.message}`, true);
+      els.modelSel.value = "mlp";
+      activeModel = "mlp";
+      els.modelSel.disabled = false;
+      return;
+    }
+    els.modelSel.disabled = false;
+  }
+  activeModel = want;
+  history.length = 0;
+  resetPrediction();
+  setStatus(want === "mobilenet" ? "Using MobileNetV2 (image model)." : "Using the landmark MLP (default).");
 });
 els.sentence.addEventListener("input", () => sentence.setText(els.sentence.value));
 

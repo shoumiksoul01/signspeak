@@ -25,10 +25,12 @@ index.html, test.html, css/style.css
 js/app.js        camera, hand tracking, prediction loop, UI
 js/model.js      loads models/mlp (or a random DEMO model if missing)
 js/normalize.js  landmark normalization. MUST match Taieba's Python
+js/crop.js       hand crop box for the optional MobileNetV2 (must match her training crop)
 js/sentence.js   stable predictions -> text (12 steady frames, >= 80% confidence, 0.8 s cooldown)
 js/speech.js     text-to-speech
 js/test.js       logic for test.html (Python-vs-browser match test)
 models/mlp/      model.json, group1-shard1of1.bin, labels.json, test_samples.json
+models/mobilenet/ model.json, 2 .bin shards, labels.json, test_samples.json (6 MB, only fetched by test.html)
 docs/            the original guides (01 to 08). Start with docs/02_INTERFACE_CONTRACT.md
 ```
 
@@ -52,7 +54,7 @@ Done:
 - Fixed a CSS bug: the `hidden` attribute was overridden, so "Camera is off" showed over the live video. Fixed with `[hidden] { display: none !important; }`.
 - Report sections (introduction, related work, system design, screenshot checklist, limitations) are drafted in a Claude doc: "SignSpeak report: web sections". Ask Shoumik to share it with you.
 
-The site uses the **landmark MLP only**. MobileNetV2 is NOT on the website. It is only for the report's comparison table, by design.
+The site uses the **landmark MLP by default**. An optional **MobileNetV2** (image model, 4.6 MB, float16) is selectable in a "Model" dropdown next to the camera picker. It loads only when selected, so page load is unaffected. Pipeline for it: hand box from the landmarks (`js/crop.js`: square, side = 1.5 x the larger side of the landmark box, centered, `[y1,x1,y2,x2]`) -> `tf.image.cropAndResize` to 128x128 (bilinear, zero fill outside the frame) -> model (rescaling is inside) -> same smoothing and sentence builder. Verified with Taieba's 16 samples: box diff < 1e-6, crop diff 0.016 on a 0 to 255 scale, 16/16 predictions match. `test.html` now has a second table for it. Both tables passed in headless Chrome (53/53 and 16/16).
 
 ## What Maliha should do next (in priority order)
 
@@ -64,7 +66,7 @@ The site uses the **landmark MLP only**. MobileNetV2 is NOT on the website. It i
 6. **Screenshots and backup video** (list in `docs/06_REPORT_AND_SLIDES.md` and in the report doc): hero, translator with a high-confidence letter, ring half-filled, a finished word, `test.html` all PASS, DevTools Network tab showing no uploads, GitHub repo and Pages settings. Record a 30 to 60 second screen video of spelling a word and pressing Speak.
 7. **Slides** (10 to 12 slides, about 10 minutes). Outline is in `docs/06_REPORT_AND_SLIDES.md`. Taieba writes slides 5 to 8, the web side writes the rest.
 8. **Rehearse** with `docs/07_DEMO_DAY.md`: use the faster laptop, good light, plain background, spell a short word (avoid J and Z), then press Speak.
-9. **Optional, only if time allows:** a MobileNetV2 switch on the site. It needs Taieba's converted model plus her exact crop and preprocessing steps (128x128x3 hand crop, raw 0 to 255 pixels), and extra code to crop the video frame. Skip it unless the rest is done.
+9. **Try the MobileNetV2 switch live** (it is built but only tested on Taieba's 200x200 samples, not on a real webcam). Select it, sign a few letters, and compare with the MLP. If it is worse or slow, leave the default on the MLP for the demo. Ask Taieba one thing: for non-square frames (webcam is 640x480) did her crop use a square in pixels (what the code assumes) or in normalized units? Her samples are all 200x200, so they cannot tell.
 
 ## Known facts and caveats
 
