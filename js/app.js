@@ -8,7 +8,6 @@ import { loadClassifier, loadMobileNet } from "./model.js";
 import { computeCropBox } from "./crop.js";
 import { SentenceBuilder } from "./sentence.js";
 import { Speaker } from "./speech.js";
-import { Dropdown } from "./dropdown.js";
 
 const WASM_URL = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm";
 const HAND_MODEL_URL =
@@ -113,23 +112,29 @@ const sentence = new SentenceBuilder({
 const speaker = new Speaker(els.voice, { onStateChange: setSpeaking });
 
 // Custom dropdowns wrap the existing <select> elements, which stay the source of truth.
-new Dropdown(els.modelSel, {
-  title: () => "Recognition model",
-  triggerIcon: "cpu",
-  describe: (o) => ({ title: o.dataset.title || o.textContent, sub: o.dataset.sub, icon: o.dataset.icon }),
-});
-new Dropdown(els.voice, {
-  title: (n) => `Voice · ${n} available`,
-  triggerIcon: "volume",
-  describe: (o) => {
-    // speech.js labels each voice "Name (lang)"; split it for a two-line option.
-    const m = /^(.*) \(([^()]+)\)$/.exec(o.textContent);
-    if (!m) return { title: o.textContent, sub: "", badge: "··" };
-    const [name, lang] = [m[1], m[2]];
-    const [title, detail] = name.split(" - ");
-    return { title: title.trim(), sub: detail ? `${detail} · ${lang}` : lang, badge: lang.split(/[-_]/)[0].toUpperCase() };
-  },
-});
+// Loaded dynamically so a missing or broken dropdown.js can never stop the app
+// from starting: the native <select> elements keep working without it.
+import("./dropdown.js")
+  .then(({ Dropdown }) => {
+    new Dropdown(els.modelSel, {
+      title: () => "Recognition model",
+      triggerIcon: "cpu",
+      describe: (o) => ({ title: o.dataset.title || o.textContent, sub: o.dataset.sub, icon: o.dataset.icon }),
+    });
+    new Dropdown(els.voice, {
+      title: (n) => `Voice · ${n} available`,
+      triggerIcon: "volume",
+      describe: (o) => {
+        // speech.js labels each voice "Name (lang)"; split it for a two-line option.
+        const m = /^(.*) \(([^()]+)\)$/.exec(o.textContent);
+        if (!m) return { title: o.textContent, sub: "", badge: "··" };
+        const [name, lang] = [m[1], m[2]];
+        const [title, detail] = name.split(" - ");
+        return { title: title.trim(), sub: detail ? `${detail} · ${lang}` : lang, badge: lang.split(/[-_]/)[0].toUpperCase() };
+      },
+    });
+  })
+  .catch((err) => console.error("Custom dropdowns unavailable; using the native selects.", err));
 
 /* ------------------------------------------------------------------
    Small UI helpers
