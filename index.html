@@ -164,13 +164,13 @@
             </p>
             <div class="foot-meta">
               <span id="demoBadge" class="badge-warn" hidden>Demo model: random predictions</span>
-              <label class="select-field compact">
+              <div class="select-field compact model-field">
                 <span class="field-label">Model</span>
                 <select id="modelSelect">
-                  <option value="mobilenet" selected>MobileNetV2 · image</option>
-                  <option value="mlp">Landmark MLP · light</option>
+                  <option value="mobilenet" selected data-title="MobileNetV2" data-sub="Reads the hand image · 4.7 MB" data-icon="hand">MobileNetV2 · image</option>
+                  <option value="mlp" data-title="Landmark MLP" data-sub="Reads hand landmarks · 245 KB" data-icon="landmarks">Landmark MLP · light</option>
                 </select>
-              </label>
+              </div>
               <span class="mono-pill" id="fps" title="Frames processed per second">-- FPS</span>
             </div>
           </div>
@@ -247,10 +247,10 @@
               <button id="downloadBtn" class="icon-btn tint-emerald" type="button" aria-label="Download transcript as a text file" title="Download transcript (.txt)"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg></button>
             </div>
             <div class="voice-row">
-              <label class="select-field compact voice-field">
+              <div class="select-field compact voice-field">
                 <span class="field-label">Voice</span>
                 <select id="voiceSelect"></select>
-              </label>
+              </div>
               <p class="shortcuts"><kbd>Space</kbd> space <kbd>⌫</kbd> delete <kbd>Enter</kbd> speak</p>
             </div>
             <p id="speechNote" class="note" hidden></p>
